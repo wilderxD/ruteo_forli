@@ -52,7 +52,7 @@ export class PlanificadorComponent implements OnInit, OnDestroy {
   nuevasZonas: Record<string, boolean> = {};
   zonasDisponibles = ['Zona Norte', 'Zona Sur', 'Zona Este', 'Zona Centro', 'Zona Callao', 'Zona 2'];
   modalCodigosAbierto = false;
-  codigosPendientes: { codigo: string; cantidad: number; unidades: number }[] = [];
+  codigosPendientes: { codigo: string; modelo?: string; cantidad: number; unidades: number }[] = [];
   modalRutaAbierto = false;
   modalRutaPlaca = '';
   modalAsignarAbierto = false;
@@ -347,6 +347,7 @@ export class PlanificadorComponent implements OnInit, OnDestroy {
         this.cerrarModalCodigo();
         this.swal.exito('Producto registrado.');
         await this.cargarEstado();
+        await this.sincronizarDatosManual();
       } else {
         this.swal.error(this.msgApi(res, 'No se pudo guardar.'));
       }
@@ -386,6 +387,7 @@ export class PlanificadorComponent implements OnInit, OnDestroy {
         this.cerrarModalVehiculo();
         this.swal.exito('Vehículo registrado.');
         await this.cargarEstado();
+        await this.sincronizarDatosManual();
       } else {
         this.swal.error(this.msgApi(res, 'No se pudo guardar.'));
       }
@@ -398,6 +400,7 @@ export class PlanificadorComponent implements OnInit, OnDestroy {
   abrirModalCodigosPendientes(): void {
     this.codigosPendientes = (this.estado?.codigosSinComposicion || []).map(c => ({
       codigo: c.codigo,
+      modelo: c.modelo || '',
       cantidad: c.cantidad,
       unidades: 1
     }));
@@ -428,12 +431,18 @@ export class PlanificadorComponent implements OnInit, OnDestroy {
       }
       this.carga.ocultar('planificador');
       await this.cargarEstado();
+      await this.sincronizarDatosManual();
       const restantes = this.estado?.codigosSinComposicion || [];
       if (restantes.length === 0) {
         this.cerrarModalCodigosPendientes();
         this.swal.exito('Productos registrados.');
       } else {
-        this.codigosPendientes = restantes.map(c => ({ codigo: c.codigo, cantidad: c.cantidad, unidades: 1 }));
+        this.codigosPendientes = restantes.map(c => ({
+          codigo: c.codigo,
+          modelo: c.modelo || '',
+          cantidad: c.cantidad,
+          unidades: 1
+        }));
         this.cdr.detectChanges();
         this.swal.aviso('Quedan ' + restantes.length + ' código(s) por registrar.', 'info');
       }
@@ -1275,6 +1284,20 @@ export class PlanificadorComponent implements OnInit, OnDestroy {
     } catch {
       this.carga.ocultar('planificador');
       this.swal.error('Sin conexión.');
+    }
+  }
+
+  /** Refresca la foto del ruteo manual (vehículos/composición) sin salir del modo manual. */
+  private async sincronizarDatosManual(): Promise<void> {
+    if (!this.modoManual || !this.datosManual) return;
+    try {
+      const res = await this.api.post('planificar_manual_datos', { forzar: true }, this.sesion.token);
+      if (res?.success) {
+        this.datosManual = res as DatosRuteoManual;
+        this.cdr.detectChanges();
+      }
+    } catch {
+      /* el ruteo continúa con los datos que ya tenía */
     }
   }
 

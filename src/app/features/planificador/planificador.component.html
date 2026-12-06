@@ -306,7 +306,9 @@
         </div>
         <div *ngIf="resultado.advertencias?.length" class="rounded-lg border border-[#B25E00]/40 bg-[#FFF4E5] p-2 text-xs">
           <div class="font-semibold text-[#B25E00] mb-1"><i class="fas fa-box-open mr-1"></i>Códigos sin composición (contaron 1 ud):</div>
-          <div *ngFor="let a of resultado.advertencias" class="text-slate-600">{{ a.codigo }} ({{ a.cantidad }} uds)</div>
+          <div *ngFor="let a of resultado.advertencias" class="text-slate-600">
+            {{ a.codigo }}<span *ngIf="a.modelo"> — {{ a.modelo }}</span> ({{ a.cantidad }} uds)
+          </div>
         </div>
       </div>
       <div class="md:col-span-2">
@@ -482,6 +484,7 @@
       <div *ngFor="let c of codigosPendientes" class="flex items-center gap-2 rounded-lg border border-[#E0E0E0] p-2">
         <div class="flex-1 min-w-0">
           <div class="text-sm font-semibold text-slate-700">{{ c.codigo }}</div>
+          <div class="text-[11px] text-slate-600 truncate" [title]="c.modelo || ''">{{ c.modelo || 'Sin descripción' }}</div>
           <div class="text-[11px] text-slate-500">Pedido: {{ c.cantidad }} ud(s)</div>
         </div>
         <div class="w-24">

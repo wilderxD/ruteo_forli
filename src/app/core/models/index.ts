@@ -125,7 +125,7 @@ export interface EstadoPlanificacion {
   porDistrito: Record<string, number>;
   placas: string[];
   vehiculos?: VehiculoConfig[];
-  codigosSinComposicion?: { codigo: string; cantidad: number }[];
+  codigosSinComposicion?: { codigo: string; modelo?: string; cantidad: number }[];
   backendVersion?: string;
 }
 
@@ -226,7 +226,7 @@ export interface ResultadoDistribucion {
   sinAsignar?: number;
   autoSeleccion?: string[];
   noAsignados?: NoAsignado[];
-  advertencias?: { codigo: string; cantidad: number }[];
+  advertencias?: { codigo: string; modelo?: string; cantidad: number }[];
   base: { lat: number; lng: number };
 }
 

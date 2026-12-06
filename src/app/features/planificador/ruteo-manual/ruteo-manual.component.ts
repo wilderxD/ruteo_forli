@@ -5,8 +5,10 @@ import {
   ElementRef,
   EventEmitter,
   Input,
+  OnChanges,
   OnDestroy,
   Output,
+  SimpleChanges,
   ViewChild
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -43,7 +45,7 @@ interface GrupoUbicacion {
   templateUrl: './ruteo-manual.component.html',
   styleUrls: ['./ruteo-manual.component.scss']
 })
-export class RuteoManualComponent implements AfterViewInit, OnDestroy {
+export class RuteoManualComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input({ required: true }) datos!: DatosRuteoManual;
   @Input() borradorKey = '';
   @Output() salir = new EventEmitter<void>();
@@ -135,6 +137,41 @@ export class RuteoManualComponent implements AfterViewInit, OnDestroy {
     this.placaSeleccionada = this.datos?.vehiculos?.[0]?.placa || '';
     this.cargarBorrador();
     this.inicializarMapa();
+  }
+
+  /** Al refrescar los datos desde el planificador (nuevo vehículo, composición),
+   *  se actualizan pedidos y placas sin perder las asignaciones en curso. */
+  ngOnChanges(cambios: SimpleChanges): void {
+    if (!cambios['datos'] || !this.datos) return;
+
+    this.pedidosPorId.clear();
+    (this.datos.pedidos || []).forEach(p => {
+      const id = this.clavePedido(p);
+      if (id) this.pedidosPorId.set(id, p);
+    });
+
+    const placas = new Set<string>();
+    (this.datos.vehiculos || []).forEach(v => {
+      placas.add(v.placa);
+      if (!this.rutas.has(v.placa)) this.rutas.set(v.placa, []);
+    });
+    Array.from(this.rutas.keys()).forEach(placa => {
+      if (!placas.has(placa)) {
+        this.rutas.delete(placa);
+        return;
+      }
+      const ids = this.rutas.get(placa) || [];
+      const validos = ids.filter(id => this.pedidosPorId.has(id));
+      if (validos.length !== ids.length) this.rutas.set(placa, validos);
+    });
+
+    if (!this.placaSeleccionada || !placas.has(this.placaSeleccionada)) {
+      this.placaSeleccionada = this.datos.vehiculos?.[0]?.placa || '';
+    }
+
+    if (this.map) {
+      this.renderizarMapa(false);
+    }
   }
 
   ngOnDestroy(): void {
